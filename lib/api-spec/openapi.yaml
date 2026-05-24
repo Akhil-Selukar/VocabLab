@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: VöcabLab - Multilingual Vocabulary Builder API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: languages
+    description: Language management
+  - name: words
+    description: Vocabulary word operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /languages:
+    get:
+      operationId: listLanguages
+      tags: [languages]
+      summary: List all languages
+      responses:
+        "200":
+          description: List of languages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Language"
+    post:
+      operationId: createLanguage
+      tags: [languages]
+      summary: Create a new language
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLanguageBody"
+      responses:
+        "201":
+          description: Created language
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Language"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /languages/{id}:
+    delete:
+      operationId: deleteLanguage
+      tags: [languages]
+      summary: Delete a language and all its words
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /words:
+    get:
+      operationId: listWords
+      tags: [words]
+      summary: List vocabulary words, optionally filtered by language
+      parameters:
+        - name: languageId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of vocabulary words
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Word"
+  /words/{id}:
+    patch:
+      operationId: updateWord
+      tags: [words]
+      summary: Update a word's notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWordBody"
+      responses:
+        "200":
+          description: Updated word
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+        "404":
+          description: Word not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteWord
+      tags: [words]
+      summary: Delete a vocabulary word
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Word not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Language:
+      type: object
+      required:
+        - id
+        - name
+        - specialCharacters
+        - createdAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Language name (e.g. German, French)
+        nativeName:
+          type: string
+          description: Language name in its own script (e.g. Deutsch)
+        specialCharacters:
+          type: array
+          items:
+            type: string
+          description: Special characters for this language (e.g. ä, ö, ü, ß)
+        createdAt:
+          type: string
+    CreateLanguageBody:
+      type: object
+      required:
+        - name
+        - specialCharacters
+      properties:
+        name:
+          type: string
+        nativeName:
+          type: string
+        specialCharacters:
+          type: array
+          items:
+            type: string
+    Word:
+      type: object
+      required:
+        - id
+        - languageId
+        - nativeWord
+        - article
+        - translation
+        - imageFilename
+        - createdAt
+      properties:
+        id:
+          type: string
+        languageId:
+          type: string
+        nativeWord:
+          type: string
+          description: The word in the target language
+        article:
+          type: string
+          description: Grammatical article or gender marker (optional, e.g. der/die/das)
+        translation:
+          type: string
+          description: Translation in the user's language
+        imageFilename:
+          type: string
+        audioFilename:
+          type: string
+          description: Filename of recorded pronunciation audio (optional)
+        notes:
+          type: string
+          description: Personal notes for this word (optional)
+        createdAt:
+          type: string
+    UpdateWordBody:
+      type: object
+      properties:
+        notes:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
